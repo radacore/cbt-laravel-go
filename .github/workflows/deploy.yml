@@ -117,7 +117,8 @@ jobs:
             git pull --ff-only
             docker compose -f docker-compose.prod.yml pull cbt-app cbt-scheduler
             docker compose -f docker-compose.prod.yml up -d cbt-postgres
-            docker compose -f docker-compose.prod.yml run --rm cbt-app /app/examsync-cbt migrate
+            docker compose -f docker-compose.prod.yml run --rm cbt-app /app/examsync-cbt migrate --force
+            docker compose -f docker-compose.prod.yml run --rm cbt-app /app/examsync-cbt db:seed --force roles
             docker compose -f docker-compose.prod.yml up -d --remove-orphans
             # Hapus HANYA image lama cbt-laravel-go per TAG (sisakan latest + sha berjalan).
             # JANGAN menyentuh container/image project lain!
