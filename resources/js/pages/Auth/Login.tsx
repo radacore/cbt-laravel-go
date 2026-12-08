@@ -1,18 +1,7 @@
 import { Form } from '@inertiajs/react';
-import { ChevronDown, ChevronUp, ShieldCheck } from 'lucide-react';
-import { useState } from 'react';
-
-const DEMO_ACCOUNTS = [
-    { role: 'Superadmin CBT (Analitik Grafik & Import)', username: 'superadmin' },
-    { role: 'Dosen Pengampu (Bank Soal, Paket A/B, Esai)', username: 'dosen1' },
-    { role: 'Mahasiswa TI-2024-A (Otomatis Paket A)', username: '2024010001' },
-    { role: 'Mahasiswa TI-2024-A (Otomatis Paket B)', username: '2024010002' },
-    { role: 'Mahasiswa TI-2024-A (Sudah Ujian · Nilai Ada)', username: '2024010003' },
-];
+import { ShieldCheck } from 'lucide-react';
 
 export default function Login() {
-    const [showDemo, setShowDemo] = useState(true);
-
     return (
         <div className="flex min-h-screen flex-col bg-[#F5F6F1]">
             <div className="bg-gradient-to-br from-[#0E4D45] via-[#0F534A] to-[#0B3F39] px-5 pt-10 pb-28 text-white">
@@ -63,7 +52,7 @@ export default function Login() {
                                         type="text"
                                         autoComplete="username"
                                         required
-                                        placeholder="Contoh: superadmin atau 2024010001"
+                                        placeholder="Masukkan NIM atau Username"
                                         className="mt-1.5 block w-full rounded-xl border border-[#DCE4E0] bg-[#FAFBF9] px-3.5 py-2.5 text-sm text-[#112420] placeholder:text-slate-400 focus:border-[#0E4D45] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0E4D45]/15"
                                     />
                                     {errors.username && (
@@ -119,37 +108,6 @@ export default function Login() {
                             </>
                         )}
                     </Form>
-                </div>
-
-                <div className="card-surface animate-card stagger-2 mt-4 px-5 py-3.5">
-                    <button
-                        type="button"
-                        onClick={() => setShowDemo((v) => !v)}
-                        className="flex w-full items-center justify-between text-xs font-semibold text-[#0E4D45]"
-                    >
-                        <span>Akun Pengujian Bawaan (Seeder)</span>
-                        {showDemo ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                    </button>
-                    {showDemo && (
-                        <div className="mt-3 border-t border-slate-100 pt-3">
-                            <p className="mb-2 text-[11px] text-slate-500">
-                                Password seluruh akun demo:{' '}
-                                <code className="rounded-full bg-[#ECF2F0] px-2.5 py-0.5 font-mono font-semibold text-[#0E4D45]">
-                                    password123
-                                </code>
-                            </p>
-                            <div className="divide-y divide-slate-100 text-xs">
-                                {DEMO_ACCOUNTS.map((acc) => (
-                                    <div key={acc.username} className="flex items-center justify-between gap-2 py-1.5">
-                                        <span className="text-slate-600">{acc.role}</span>
-                                        <code className="font-mono text-[11px] font-semibold text-[#0E4D45]">
-                                            {acc.username}
-                                        </code>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
                 </div>
             </main>
         </div>

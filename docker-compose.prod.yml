@@ -38,6 +38,8 @@ services:
     container_name: cbt-scheduler
     restart: unless-stopped
     command: ["/app/examsync-cbt", "schedule:work"]
+    healthcheck:
+      disable: true
     env_file:
       - .env
     volumes:
