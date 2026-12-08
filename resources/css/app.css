@@ -1,0 +1,99 @@
+@import 'tailwindcss';
+
+@source '../js';
+@source not '../../storage';
+
+@theme {
+    --font-sans:
+        'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --color-teal-hero: #0E4D45;
+    --color-teal-hero-deep: #0B3E38;
+    --color-teal-hero-light: #155F56;
+    --color-sage-chip: #ECF2F0;
+    --color-cream-canvas: #F5F6F1;
+    --color-amber-pill: #F6D87A;
+}
+
+.card-surface {
+    background-color: #ffffff;
+    border: 1px solid #E7ECE9;
+    border-radius: 20px;
+    box-shadow: 0 2px 12px rgba(14, 77, 69, 0.04);
+}
+
+@keyframes heroEnter {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes pageEnter {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes cardRise {
+    from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.992);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes dropdownPop {
+    from {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.animate-hero {
+    animation: heroEnter 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-page {
+    animation: pageEnter 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-card {
+    animation: cardRise 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-dropdown {
+    animation: dropdownPop 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    transform-origin: top right;
+}
+
+.stagger-1 { animation-delay: 40ms; }
+.stagger-2 { animation-delay: 85ms; }
+.stagger-3 { animation-delay: 130ms; }
+.stagger-4 { animation-delay: 175ms; }
+.stagger-5 { animation-delay: 220ms; }
+.stagger-6 { animation-delay: 265ms; }
+
+@media (prefers-reduced-motion: reduce) {
+    .animate-hero,
+    .animate-page,
+    .animate-card,
+    .animate-dropdown {
+        animation: none !important;
+    }
+}

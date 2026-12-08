@@ -1,0 +1,13 @@
+/app
+/examsync-cbt
+/node_modules
+/.vite
+/public/build
+/public/hot
+/bootstrap/ssr
+.env
+.DS_Store
+/storage/app/private/*
+!/storage/app/private/.gitkeep
+/storage/framework/air
+/storage/framework/air-queue
