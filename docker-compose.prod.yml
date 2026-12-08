@@ -1,0 +1,58 @@
+services:
+  cbt-postgres:
+    image: postgres:16-alpine
+    container_name: cbt-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-examsync_cbt}
+      POSTGRES_USER: ${POSTGRES_USER:-examsync}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      TZ: Asia/Makassar
+    volumes:
+      - cbt_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-examsync} -d ${POSTGRES_DB:-examsync_cbt}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - cbt_internal
+
+  cbt-app:
+    image: ghcr.io/radacore/cbt-laravel-go:latest
+    container_name: cbt-app
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./storage:/app/storage
+    depends_on:
+      cbt-postgres:
+        condition: service_healthy
+    networks:
+      - cbt_internal
+      - rotasi_rotasi
+
+  cbt-scheduler:
+    image: ghcr.io/radacore/cbt-laravel-go:latest
+    container_name: cbt-scheduler
+    restart: unless-stopped
+    command: ["/app/examsync-cbt", "schedule:work"]
+    env_file:
+      - .env
+    volumes:
+      - ./storage:/app/storage
+    depends_on:
+      cbt-postgres:
+        condition: service_healthy
+    networks:
+      - cbt_internal
+
+volumes:
+  cbt_pgdata:
+
+networks:
+  cbt_internal:
+    driver: bridge
+  rotasi_rotasi:
+    external: true

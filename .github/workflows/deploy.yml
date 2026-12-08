@@ -1,0 +1,129 @@
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Test (Go + React + PostgreSQL 16)
+    runs-on: ubuntu-latest
+    env:
+      GOTOOLCHAIN: auto
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: password
+          POSTGRES_DB: examsync_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d examsync_test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "stable"
+          cache: true
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install npm deps
+        run: npm ci
+
+      - name: TypeScript check & frontend build
+        run: |
+          npm run types:check
+          npm run build
+
+      - name: Run Go feature tests
+        env:
+          GOTOOLCHAIN: auto
+          APP_ENV: testing
+          APP_KEY: base64:9wP3y5hL7mX2qN8vR4kT6zC1fJ0bD3eH8sU5aW2yG4M=
+          DATABASE_URL: postgres://postgres:password@127.0.0.1:5432/examsync_test?sslmode=disable
+        run: go test -v ./tests/feature
+
+  build:
+    name: Build & push Docker image
+    runs-on: ubuntu-latest
+    needs: [test]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build & push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository }}:latest
+            ghcr.io/${{ github.repository }}:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Deploy to VPS (cbt.radalabs.ai.id)
+    runs-on: ubuntu-latest
+    needs: [test, build]
+    steps:
+      - name: Pull, migrate & restart on VPS
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          port: ${{ secrets.VPS_PORT }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            set -e
+            cd /root/cbt-laravel-go
+            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+            git pull --ff-only
+            docker compose -f docker-compose.prod.yml pull cbt-app cbt-scheduler
+            docker compose -f docker-compose.prod.yml up -d cbt-postgres
+            docker compose -f docker-compose.prod.yml run --rm cbt-app /app/examsync-cbt migrate
+            docker compose -f docker-compose.prod.yml up -d --remove-orphans
+            # Hapus HANYA image lama cbt-laravel-go per TAG (sisakan latest + sha berjalan).
+            # JANGAN menyentuh container/image project lain!
+            RUNNING_SHA="$(docker inspect cbt-app --format '{{.Config.Labels}}' 2>/dev/null | grep -o 'org.opencontainers.image.revision=[^,} ]*' | cut -d= -f2 || true)"
+            for TAG in $(docker images "ghcr.io/${{ github.repository }}" --format '{{.Tag}}' | grep -v -e '^latest$' -e "^${RUNNING_SHA}$" -e '^<none>$' || true); do
+              docker rmi "ghcr.io/${{ github.repository }}:$TAG" || true
+            done
+            docker logout ghcr.io
+            docker compose -f docker-compose.prod.yml ps
