@@ -64,9 +64,10 @@ jobs:
         env:
           GOTOOLCHAIN: auto
           APP_ENV: testing
-          APP_KEY: base64:9wP3y5hL7mX2qN8vR4kT6zC1fJ0bD3eH8sU5aW2yG4M=
           DATABASE_URL: postgres://postgres:password@127.0.0.1:5432/examsync_test?sslmode=disable
-        run: go test -v ./tests/feature
+        run: |
+          export APP_KEY="base64:$(openssl rand -base64 32)"
+          go test -v ./tests/feature
 
   build:
     name: Build & push Docker image
